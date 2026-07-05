@@ -1,0 +1,207 @@
+name: Mobile Automation CI/CD Pipeline
+
+on:
+  push:
+    branches: [ main, develop, 'feature/**', 'release/**' ]
+  pull_request:
+    branches: [ main, develop ]
+  schedule:
+    # Runs nightly at 02:00 UTC (Monday–Friday)
+    - cron: '0 2 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 'Platform to test (android / ios / both)'
+        required: true
+        default: 'android'
+        type: choice
+        options: [ android, ios, both ]
+      suite:
+        description: 'Test suite to run (regression / sanity)'
+        required: true
+        default: 'regression'
+        type: choice
+        options: [ regression, sanity ]
+
+# =============================================================================
+# Environment Variables
+# =============================================================================
+env:
+  JAVA_VERSION: '25'
+  MAVEN_VERSION: '3.9.6'
+  BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+  BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+
+jobs:
+  # ===========================================================================
+  # Android Regression Tests
+  # ===========================================================================
+  android-tests:
+    name: Android Tests (${{ github.event.inputs.suite || 'regression' }})
+    runs-on: ubuntu-latest
+    if: >
+      github.event.inputs.platform == 'android' ||
+      github.event.inputs.platform == 'both'    ||
+      github.event.inputs.platform == ''
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Set up Maven
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: ${{ env.MAVEN_VERSION }}
+
+      - name: Cache Maven Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Run Android Tests on BrowserStack
+        working-directory: mobile-automation-framework
+        run: |
+          mvn clean test \
+            -Pandroid-regression \
+            -Dplatform=android \
+            -DbrowserStack.username="${BROWSERSTACK_USERNAME}" \
+            -DbrowserStack.accesskey="${BROWSERSTACK_ACCESS_KEY}" \
+            -DsuiteXmlFile=src/test/resources/suites/${{ github.event.inputs.suite || 'regression' }}-suite.xml \
+            --no-transfer-progress
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+
+      - name: Upload Allure Results (Android)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results-android
+          path: mobile-automation-framework/target/allure-results
+          retention-days: 30
+
+      - name: Upload Surefire Reports (Android)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: surefire-reports-android
+          path: mobile-automation-framework/target/surefire-reports
+          retention-days: 30
+
+  # ===========================================================================
+  # iOS Regression Tests
+  # ===========================================================================
+  ios-tests:
+    name: iOS Tests (${{ github.event.inputs.suite || 'regression' }})
+    runs-on: ubuntu-latest
+    if: >
+      github.event.inputs.platform == 'ios'  ||
+      github.event.inputs.platform == 'both' ||
+      github.event.inputs.platform == ''
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ env.JAVA_VERSION }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: ${{ env.JAVA_VERSION }}
+          cache: maven
+
+      - name: Set up Maven
+        uses: stCarolas/setup-maven@v5
+        with:
+          maven-version: ${{ env.MAVEN_VERSION }}
+
+      - name: Cache Maven Dependencies
+        uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository
+          key: ${{ runner.os }}-maven-${{ hashFiles('**/pom.xml') }}
+          restore-keys: |
+            ${{ runner.os }}-maven-
+
+      - name: Run iOS Tests on BrowserStack
+        working-directory: mobile-automation-framework
+        run: |
+          mvn clean test \
+            -Pios-regression \
+            -Dplatform=ios \
+            -DbrowserStack.username="${BROWSERSTACK_USERNAME}" \
+            -DbrowserStack.accesskey="${BROWSERSTACK_ACCESS_KEY}" \
+            -DsuiteXmlFile=src/test/resources/suites/${{ github.event.inputs.suite || 'regression' }}-suite.xml \
+            --no-transfer-progress
+        env:
+          BROWSERSTACK_USERNAME: ${{ secrets.BROWSERSTACK_USERNAME }}
+          BROWSERSTACK_ACCESS_KEY: ${{ secrets.BROWSERSTACK_ACCESS_KEY }}
+
+      - name: Upload Allure Results (iOS)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: allure-results-ios
+          path: mobile-automation-framework/target/allure-results
+          retention-days: 30
+
+      - name: Upload Surefire Reports (iOS)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: surefire-reports-ios
+          path: mobile-automation-framework/target/surefire-reports
+          retention-days: 30
+
+  # ===========================================================================
+  # Allure Report Generation
+  # ===========================================================================
+  generate-report:
+    name: Generate Allure Report
+    runs-on: ubuntu-latest
+    needs: [ android-tests, ios-tests ]
+    if: always()
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Download Android Allure Results
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: allure-results-android
+          path: allure-results
+
+      - name: Download iOS Allure Results
+        uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: allure-results-ios
+          path: allure-results
+
+      - name: Generate Allure Report
+        uses: simple-elf/allure-report-action@master
+        if: always()
+        with:
+          allure_results: allure-results
+          allure_history: allure-history
+          keep_reports: 20
+
+      - name: Deploy Allure Report to GitHub Pages
+        uses: peaceiris/actions-gh-pages@v4
+        if: always()
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: allure-history

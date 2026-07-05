@@ -1,0 +1,41 @@
+---
+# =============================================================================
+# BrowserStack SDK Configuration
+# Docs: https://www.browserstack.com/docs/app-automate/appium/getting-started/java/testng
+# =============================================================================
+
+userName: brajeshsingh_SWeGEy
+accessKey: 9PibKd9Uqwkxtknh9Lgf
+
+# App uploads (pre-uploaded on BrowserStack)
+app: bs://ea6e1abdf18bc55b6ceca87bcde87ae02e36b141
+
+platforms:
+  - platformName: android
+    deviceName: Samsung Galaxy S24
+    osVersion: 14
+    app: bs://ea6e1abdf18bc55b6ceca87bcde87ae02e36b141
+
+  - platformName: ios
+    deviceName: iPhone 13
+    osVersion: 15
+    app: bs://4111d1b1938a1bb8fef2a64e1de056110d89fa83
+
+# BrowserStack capabilities
+browserstackLocal: false
+
+# Test session settings
+buildName: "Mobile-Automation-Build"
+projectName: "SauceDemo Mobile Tests"
+sessionName: "Regression Suite"
+
+# Debugging & Logs
+debug: true
+networkLogs: true
+deviceLogs: true
+consoleLogs: errors
+video: true
+appiumLogs: true
+
+# Parallelism
+parallelsPerPlatform: 2

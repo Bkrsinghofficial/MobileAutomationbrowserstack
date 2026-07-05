@@ -1,0 +1,40 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+    Sanity Suite - Runs only smoke/sanity tests for quick validation
+    Usage:
+      Android: mvn test -Psanity -Dplatform=android
+      iOS:     mvn test -Psanity -Dplatform=ios
+-->
+<suite name="Mobile Sanity Suite"
+       verbose="2"
+       parallel="methods"
+       thread-count="1">
+
+    <listeners>
+        <listener class-name="com.company.project.listeners.TestListener"/>
+    </listeners>
+
+    <test name="Sanity - Android Login">
+        <parameter name="platform" value="android"/>
+        <groups>
+            <run>
+                <include name="smoke"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.company.project.tests.AuthTests">
+                <methods>
+                    <include name="TC_AUTH_001_validLogin_standardUser"/>
+                    <include name="TC_AUTH_002_invalidLogin_wrongPassword"/>
+                </methods>
+            </class>
+            <class name="com.company.project.tests.CheckoutTests">
+                <methods>
+                    <include name="TC_CHK_001_addProductToCart_verifiesBadgeCount"/>
+                    <include name="TC_CHK_004_endToEndCheckout_orderConfirmed"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
+
+</suite>

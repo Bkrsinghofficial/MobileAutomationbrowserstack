@@ -1,0 +1,74 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<!--
+    Regression Suite - Runs all test scenarios for both Android and iOS
+    Usage:
+      Android: mvn test -Pandroid-regression
+      iOS:     mvn test -Pios-regression
+-->
+<suite name="Mobile Regression Suite"
+       verbose="2"
+       parallel="tests"
+       thread-count="2"
+       data-provider-thread-count="2">
+
+    <listeners>
+        <listener class-name="com.company.project.listeners.TestListener"/>
+    </listeners>
+
+    <!-- =========================================================== -->
+    <!-- Android Tests                                                -->
+    <!-- =========================================================== -->
+    <test name="Android - Authentication Tests" enabled="true">
+        <parameter name="platform" value="android"/>
+        <groups>
+            <run>
+                <include name="smoke"/>
+                <include name="regression"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.company.project.tests.AuthTests"/>
+        </classes>
+    </test>
+
+    <test name="Android - Checkout Tests" enabled="true">
+        <parameter name="platform" value="android"/>
+        <groups>
+            <run>
+                <include name="regression"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.company.project.tests.CheckoutTests"/>
+        </classes>
+    </test>
+
+    <!-- =========================================================== -->
+    <!-- iOS Tests                                                    -->
+    <!-- =========================================================== -->
+    <test name="iOS - Authentication Tests" enabled="true">
+        <parameter name="platform" value="ios"/>
+        <groups>
+            <run>
+                <include name="smoke"/>
+                <include name="regression"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.company.project.tests.AuthTests"/>
+        </classes>
+    </test>
+
+    <test name="iOS - Checkout Tests" enabled="true">
+        <parameter name="platform" value="ios"/>
+        <groups>
+            <run>
+                <include name="regression"/>
+            </run>
+        </groups>
+        <classes>
+            <class name="com.company.project.tests.CheckoutTests"/>
+        </classes>
+    </test>
+
+</suite>

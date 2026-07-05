@@ -1,0 +1,38 @@
+[
+  {
+    "username": "standard_user",
+    "password": "secret_sauce",
+    "expectSuccess": true,
+    "description": "Standard user - valid credentials"
+  },
+  {
+    "username": "locked_out_user",
+    "password": "secret_sauce",
+    "expectSuccess": false,
+    "description": "Locked out user - should show error"
+  },
+  {
+    "username": "performance_glitch_user",
+    "password": "secret_sauce",
+    "expectSuccess": true,
+    "description": "Performance glitch user - valid but slow"
+  },
+  {
+    "username": "error_user",
+    "password": "secret_sauce",
+    "expectSuccess": false,
+    "description": "Error user - may cause session errors"
+  },
+  {
+    "username": "invalid_user",
+    "password": "wrong_password",
+    "expectSuccess": false,
+    "description": "Invalid credentials - should show error"
+  },
+  {
+    "username": "",
+    "password": "secret_sauce",
+    "expectSuccess": false,
+    "description": "Empty username - validation error"
+  }
+]
